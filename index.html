@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - Pododdział Alarmowy jednostki wojskowej</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Roboto Mono', monospace; }
+        .military-gradient { background: linear-gradient(135deg, #1a2a0f 0%, #2d3f1a 50%, #1a2a0f 100%); }
+        .card-military { background: linear-gradient(145deg, #243314 0%, #1a2410 100%); border: 1px solid #4a5d3a; }
+        .accent-gold { color: #c9a227; }
+        .border-gold { border-color: #c9a227; }
+        .btn-gold { background: linear-gradient(180deg, #c9a227 0%, #a68521 100%); color: #1a2410; }
+        .btn-gold:hover { background: linear-gradient(180deg, #d4af37 0%, #b8922c 100%); }
+        .flashcard { perspective: 1000px; }
+        .flashcard-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back { backface-visibility: hidden; }
+        .flashcard-back { transform: rotateY(180deg); }
+        .progress-bar { transition: width 0.5s ease; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .memory-tip { border-left: 3px solid #c9a227; }
+        .correct-answer { animation: pulse-green 0.5s; }
+        @keyframes pulse-green { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+    </style>
+</head>
+<body class="military-gradient min-h-screen text-gray-100">
+    <!-- Header -->
+    <header class="bg-black/40 border-b border-yellow-600/30 py-4 sticky top-0 z-50 backdrop-blur-sm">
+        <div class="max-w-4xl mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-yellow-600 rounded flex items-center justify-center">
+                    <svg class="w-6 h-6 text-black" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-yellow-500">PODODDZIAŁ ALARMOWY</h1>
+                    <p class="text-xs text-gray-400">Regulamin Wojskowy §308-318</p>
+                </div>
+            </div>
+            <div class="flex gap-4 text-sm">
+                <div class="text-center">
+                    <div id="correctCount" class="text-xl font-bold text-green-400">0</div>
+                    <div class="text-xs text-gray-400">Poprawne</div>
+                </div>
+                <div class="text-center">
+                    <div id="totalCount" class="text-xl font-bold text-yellow-500">0</div>
+                    <div class="text-xs text-gray-400">Pytania</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Progress Bar -->
+    <div class="h-1 bg-gray-800">
+        <div id="progressBar" class="progress-bar h-full bg-yellow-500" style="width: 0%"></div>
+    </div>
+
+    <main class="max-w-4xl mx-auto px-4 py-6">
+        <!-- Mode Selection -->
+        <div id="modeSelection" class="space-y-6">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold mb-2">Wybierz tryb nauki</h2>
+                <p class="text-gray-400">Każdy tryb pomoże Ci zapamiętać przepisy w inny sposób</p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-4">
+                <button onclick="startFlashcards()" class="card-military p-6 rounded-xl hover:scale-105 transition-all cursor-pointer text-left group">
+                    <div class="w-12 h-12 bg-yellow-600/20 rounded-lg flex items-center justify-center mb-4 group-hover:bg-yellow-600/30 transition">
+                        <svg class="w-6 h-6 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-yellow-500 mb-2">Fiszki</h3>
+                    <p class="text-sm text-gray-400">Naucz się przez powtarzanie. Kliknij, aby zobaczyć odpowiedź z wyjaśnieniem.</p>
+                </button>
+                
+                <button onclick="startQuiz()" class="card-military p-6 rounded-xl hover:scale-105 transition-all cursor-pointer text-left group">
+                    <div class="w-12 h-12 bg-green-600/20 rounded-lg flex items-center justify-center mb-4 group-hover:bg-green-600/30 transition">
+                        <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-green-500 mb-2">Quiz</h3>
+                    <p class="text-sm text-gray-400">Test wiedzy z różnymi typami pytań. Sprawdź, co zapamiętałeś!</p>
+                </button>
+                
+                <button onclick="startLearning()" class="card-military p-6 rounded-xl hover:scale-105 transition-all cursor-pointer text-left group">
+                    <div class="w-12 h-12 bg-blue-600/20 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-600/30 transition">
+                        <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-blue-500 mb-2">Nauka z Podpowiedziami</h3>
+                    <p class="text-sm text-gray-400">Pytania z podpowiedziami i szczegółowymi wyjaśnieniami. Idealne do nauki!</p>
+                </button>
+            </div>
+
+            <!-- Regulations Overview -->
+            <div class="card-military p-6 rounded-xl mt-8">
+                <h3 class="text-lg font-bold text-yellow-500 mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                    Przegląd przepisów
+                </h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-yellow-500">
+                        <span class="text-yellow-500 font-bold">§308:</span> Dowódca - podoficer/ szeregowy zawodowy
+                    </div>
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-green-500">
+                        <span class="text-green-500 font-bold">§309:</span> Podlega oficerowi dyżurnemu
+                    </div>
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-blue-500">
+                        <span class="text-blue-500 font-bold">§310:</span> Skład - żołnierze tej jednostki
+                    </div>
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-purple-500">
+                        <span class="text-purple-500 font-bold">§311:</span> Dowódca określa skład, wyposażenie, czas gotowości
+                    </div>
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-red-500">
+                        <span class="text-red-500 font-bold">§312:</span> Broń/amunicja wg rozkazu, min. 1 magazynek
+                    </div>
+                    <div class="bg-black/30 p-3 rounded border-l-2 border-cyan-500">
+                        <span class="text-cyan-500 font-bold">§313:</span> Zadania wojskowego organu porządkowego
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flashcards Container -->
+        <div id="flashcardsContainer" class="hidden space-y-6">
+            <div class="flex justify-between items-center mb-4">
+                <button onclick="backToMenu()" class="text-gray-400 hover:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    Powrót do menu
+                </button>
+                <div class="text-sm text-gray-400">Fiszka <span id="flashcardNum">1</span> z <span id="flashcardTotal">11</span></div>
+            </div>
+            
+            <div class="flashcard h-80 cursor-pointer" onclick="this.classList.toggle('flipped')">
+                <div class="flashcard-inner h-full relative">
+                    <div class="flashcard-front absolute inset-0 card-military rounded-xl p-8 flex flex-col items-center justify-center text-center">
+                        <div class="text-yellow-500 font-bold text-xl mb-4">§<span id="fcNumber">308</span></div>
+                        <p id="fcQuestion" class="text-lg leading-relaxed">Pytanie...</p>
+                        <div class="mt-8 text-sm text-gray-500 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            Kliknij, aby zobaczyć odpowiedź
+                        </div>
+                    </div>
+                    <div class="flashcard-back absolute inset-0 bg-gradient-to-br from-green-900 to-green-950 rounded-xl p-8 flex flex-col items-center justify-center text-center border-2 border-green-500">
+                        <div class="text-green-400 font-bold text-xl mb-4">ODPOWIEDŹ</div>
+                        <p id="fcAnswer" class="text-lg leading-relaxed mb-4">Odpowiedź...</p>
+                        <div id="fcMemoryTip" class="memory-tip bg-black/40 p-4 rounded text-left w-full mt-2">
+                            <p class="text-xs text-gray-400 uppercase mb-1">💡 Wskazówka pamięciowa:</p>
+                            <p id="fcTip" class="text-sm text-gray-300">...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-center gap-4">
+                <button onclick="prevFlashcard()" class="px-6 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Poprzednia</button>
+                <button onclick="nextFlashcard()" class="px-6 py-2 btn-gold font-bold rounded-lg transition">Następna</button>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quizContainer" class="hidden space-y-6">
+            <div class="flex justify-between items-center mb-4">
+                <button onclick="backToMenu()" class="text-gray-400 hover:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    Powrót do menu
+                </button>
+                <div class="flex gap-4 text-sm">
+                    <span class="text-yellow-500">Pytanie: <span id="quizNum">1</span>/<span id="quizTotal">10</span></span>
+                    <span class="text-green-400">Wynik: <span id="quizScore">0</span></span>
+                </div>
+            </div>
+
+            <div id="quizQuestion" class="card-military p-8 rounded-xl fade-in">
+                <!-- Question content will be inserted here -->
+            </div>
+
+            <div id="quizOptions" class="space-y-3">
+                <!-- Options will be inserted here -->
+            </div>
+
+            <div id="quizExplanation" class="hidden card-military p-6 rounded-xl border-l-4 border-yellow-500 fade-in">
+                <div class="flex items-start gap-4">
+                    <div id="explanationIcon" class="text-3xl">🤔</div>
+                    <div>
+                        <h4 class="font-bold text-yellow-500 mb-2">Wyjaśnienie</h4>
+                        <p id="explanationText" class="text-gray-300 mb-3">...</p>
+                        <div id="memoryTipBox" class="memory-tip bg-black/40 p-4 rounded">
+                            <p class="text-xs text-yellow-500 uppercase mb-1">🧠 Łatwiejsze zapamiętanie:</p>
+                            <p id="memoryTipText" class="text-sm text-gray-300">...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quizNav" class="hidden flex justify-center gap-4">
+                <button onclick="nextQuestion()" class="px-8 py-3 btn-gold font-bold rounded-lg transition text-lg">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="hidden text-center py-12">
+            <div class="card-military p-12 rounded-xl max-w-2xl mx-auto">
+                <div id="resultsIcon" class="text-8xl mb-6">🎉</div>
+                <h2 class="text-3xl font-bold text-yellow-500 mb-4">Quiz ukończony!</h2>
+                <div class="text-6xl font-bold mb-2" id="finalScore">0/0</div>
+                <p class="text-xl text-gray-400 mb-8" id="scoreText">Twój wynik</p>
+                
+                <div id="resultsStats" class="grid grid-cols-3 gap-4 mb-8">
+                    <div class="bg-black/30 p-4 rounded">
+                        <div class="text-2xl font-bold text-green-400" id="correctAnswers">0</div>
+                        <div class="text-sm text-gray-400">Poprawne</div>
+                    </div>
+                    <div class="bg-black/30 p-4 rounded">
+                        <div class="text-2xl font-bold text-red-400" id="wrongAnswers">0</div>
+                        <div class="text-sm text-gray-400">Błędne</div>
+                    </div>
+                    <div class="bg-black/30 p-4 rounded">
+                        <div class="text-2xl font-bold text-yellow-500" id="accuracy">0%</div>
+                        <div class="text-sm text-gray-400">Skuteczność</div>
+                    </div>
+                </div>
+
+                <div id="resultsMessage" class="text-lg text-gray-300 mb-8"></div>
+                
+                <div class="flex justify-center gap-4">
+                    <button onclick="startQuiz()" class="px-8 py-3 btn-gold font-bold rounded-lg transition">Spróbuj ponownie</button>
+                    <button onclick="backToMenu()" class="px-8 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Menu główne</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-gray-500 text-sm">
+        <p>Nauka przepisów wojskowych • §308-318 Regulaminu</p>
+    </footer>
+
+    <script>
+        // Quiz Data
+        const flashcardsData = [
+            {
+                number: 308,
+                question: "Kogo wyznacza się na dowódcę pododdziału alarmowego jednostki wojskowej?",
+                answer: "Żołnierza z korpusu podoficerów lub szeregowych zawodowych (marynarzy).",
+                tip: "Zapamiętaj: NIE oficer, ale PODoficer lub SZEREGowy zawodowy - krótsze słowa, mniej rang."
+            },
+            {
+                number: 309,
+                question: "Komu podlega dowódca pododdziału alarmowego jednostki wojskowej?",
+                answer: "Podlega pod względem pełnienia służby oficerowi dyżurnemu jednostki wojskowej.",
+                tip: "Oficer DYŻURNy jest przełożonym - dyżur = nadzór, kontrola."
+            },
+            {
+                number: 310,
+                question: "Kto wchodzi w skład pododdziału alarmowego jednostki wojskowej?",
+                answer: "Żołnierze pełniący służbę wojskową w tej jednostce (instytucji) wojskowej.",
+                tip: "To swoi ludzie - z tej SAMEJ jednostki, nie z zewnątrz."
+            },
+            {
+                number: 311,
+                question: "Co określa dowódca jednostki wojskowej w sprawie pododdziału alarmowego?",
+                answer: "Skład, wyposażenie oraz czas osiągnięcia gotowości do podjęcia działania.",
+                tip: "3 elementy: KTO (skład), CZYM (wyposażenie), KIEDY (czas gotowości)."
+            },
+            {
+                number: 312,
+                question: "Ile amunicji powinna zapewniać naliczona ilość dla żołnierza pododdziału alarmowego?",
+                answer: "Co najmniej jednokrotne załadowanie magazynka (taśmy) przydzielonej żołnierzowi broni.",
+                tip: "1 magazynek minimum = JEDEN raz ładujesz i strzelasz. Proste jak 1+1."
+            },
+            {
+                number: 313,
+                question: "Jakie zadania realizuje pododdział alarmowy jednostki wojskowej?",
+                answer: "Zadania ustawowe wojskowego organu porządkowego oraz określone instrukcją dowódcy.",
+                tip: "Dwa źródła zadań: USTAWY + INSTRUKCJA DOWÓDCY."
+            },
+            {
+                number: 314,
+                question: "Komu podlegają żołnierze wchodzący w skład pododdziału alarmowego?",
+                answer: "Dowódcy pododdziału alarmowego jednostki wojskowej.",
+                tip: "Hierarchia: żołnierz → dowódca pododdziału → oficer dyżurny."
+            },
+            {
+                number: 315,
+                question: "Za co odpowiada dowódca pododdziału alarmowego?",
+                answer: "Za gotowość do działania pododdziału alarmowego.",
+                tip: "Gotowość = kluczowe słowo. Dowódca odpowiada, by jednostka była GOTOWA."
+            },
+            {
+                number: 316,
+                question: "Czy żołnierze pododdziału alarmowego uczestniczą w szkoleniu programowym?",
+                answer: "Nie uczestniczą, chyba że dowódca jednostki postanowi inaczej.",
+                tip: "Zasada: NIE = wyjątek wymaga DECYZJI dowódcy."
+            },
+            {
+                number: 317,
+                question: "Kto określa zasoby osobowe oraz środki dla żołnierzy pododdziału alarmowego?",
+                answer: "Oficer dyżurny jednostki wojskowej.",
+                tip: "Dyżurny = załatwia logistykę, przydziela ludzi i środki."
+            },
+            {
+                number: 318,
+                question: "Komu melduje dowódca pododdziału alarmowego zdanie lub objęcie służby?",
+                answer: "Oficerowi dyżurnemu jednostki wojskowej.",
+                tip: "Melduje zawsze SWOJEMU przełożonemu - oficerowi dyżurnemu."
+            }
+        ];
+
+        const quizQuestions = [
+            {
+                type: "multiple",
+                question: "Na dowódcę pododdziału alarmowego jednostki wojskowej wyznacza się:",
+                options: ["Oficera", "Podoficera lub szeregowego zawodowego", "Żołnierza służby zasadniczej", "Cywila"],
+                correct: 1,
+                explanation: "Zgodnie z §308, dowódcą jest żołnierz z korpusu podoficerów lub szeregowych zawodowych.",
+                memoryTip: "Wybierz krótsze słowa: PODoficer i SZEREGowy = krótsze niż OFICER 😊"
+            },
+            {
+                type: "trueFalse",
+                question: "Dowódca pododdziału alarmowego podlega pod względem pełnienia służby oficerowi dyżurnemu.",
+                correct: true,
+                explanation: "To prawda! §309 jednoznacznie określa tę zależność służbową.",
+                memoryTip: "Prawda - DYŻURNy nadzoruje, to jego rola!"
+            },
+            {
+                type: "multiple",
+                question: "Ile amunicji minimum powinna zapewniać naliczona ilość dla żołnierza pododdziału alarmowego?",
+                options: ["3 magazynki", "2 magazynki", "Co najmniej jednokrotne załadowanie magazynka", "Ilość nieokreślona"],
+                correct: 2,
+                explanation: "§312 mówi jasno: co najmniej jednokrotne załadowanie magazynka (taśmy).",
+                memoryTip: "Zapamiętaj: JEDEN magazynek = minimum. Proste!"
+            },
+            {
+                type: "fillBlank",
+                question: "Do składu pododdziału alarmowego wyznacza się żołnierzy pełniących służbę wojskową w ___ jednostce wojskowej.",
+                answer: "tej",
+                hint: "Zaczyna się na 't' i kończy na 'j'...",
+                explanation: "§310 mówi o żołnierzach z TEJ jednostki - swoi ludzie, nie z zewnątrz.",
+                memoryTip: "TA sama jednostka = TEJ. Dwa słowa zaczynające się na 't'!"
+            },
+            {
+                type: "multiple",
+                question: "Kto określa skład, wyposażenie oraz czas osiągnięcia gotowości pododdziału alarmowego?",
+                options: ["Oficer dyżurny", "Dowódca jednostki", "Minister Obrony Narodowej", "Żołnierze pododdziału"],
+                correct: 1,
+                explanation: "Zgodnie z §311, to dowódca jednostki określa te trzy elementy.",
+                memoryTip: "DUŻY dowódca (jednostki) = DUŻE decyzje o składzie i wyposażeniu."
+            },
+            {
+                type: "trueFalse",
+                question: "Żołnierze pododdziału alarmowego zawsze uczestniczą w szkoleniu programowym.",
+                correct: false,
+                explanation: "To fałsz! §316 mówi, że NIE uczestniczą, chyba że dowódca postanowi inaczej.",
+                memoryTip: "FAŁSZ - zasada to brak szkolenia, wyjątek to szkolenie."
+            },
+            {
+                type: "order",
+                question: "Uporządkuj hierarchię pododdziału alarmowego (od najniższego do najwyższego):",
+                items: [
+                    { text: "Żołnierz pododdziału", order: 1 },
+                    { text: "Dowódca pododdziału", order: 2 },
+                    { text: "Oficer dyżurny jednostki", order: 3 }
+                ],
+                correctOrder: [1, 2, 3],
+                explanation: "Hierarchia: żołnierz → dowódca pododdziału → oficer dyżurny (§314, §309).",
+                memoryTip: "Idź od dołu do góry: najpierw są LUDZIE (żołnierze), potem ich SZEF (dowódca), potem NADZORCA (dyżurny)."
+            },
+            {
+                type: "multiple",
+                question: "Komu melduje dowódca pododdziału alarmowego zdanie lub objęcie służby?",
+                options: ["Dowódcy jednostki", "Żołnierzom pododdziału", "Oficerowi dyżurnemu", "Nikomu - sam decyduje"],
+                correct: 2,
+                explanation: "§318 mówi, że melduje oficerowi dyżurnemu jednostki wojskowej.",
+                memoryTip: "Zawsze meldzesz przełożonemu - a przełożonym jest dyżurny (§309)."
+            },
+            {
+                type: "multiple",
+                question: "Jakie zadania realizuje pododdział alarmowy jednostki wojskowej?",
+                options: [
+                    "Tylko zadania bojowe",
+                    "Zadania ustawowe wojskowego organu porządkowego oraz określone instrukcją dowódcy",
+                    "Tylko zadania administracyjne",
+                    "Wyłącznie zadania z instrukcji"
+                ],
+                correct: 1,
+                explanation: "§313 mówi o dwóch źródłach zadań: ustawowe + z instrukcji dowódcy.",
+                memoryTip: "Dwa źródła = USTAWY + INSTRUKCJA. Pamiętaj: U i I!"
+            },
+            {
+                type: "match",
+                question: "Połącz paragraf z właściwą treścią:",
+                pairs: [
+                    { par: "§308", text: "Dowódca - podoficer/ szeregowy", correct: "A" },
+                    { par: "§312", text: "Amunicja - min. 1 magazynek", correct: "B" },
+                    { par: "§316", text: "Brak szkolenia programowego", correct: "C" }
+                ],
+                explanation: "Każdy paragraf odpowiada innej kwestii - dopasuj numery do treści.",
+                memoryTip: "Kojarz liczby z treścią: 308=skrót (dowódca), 312=12=magazynek, 316=bez szkolenia."
+            }
+        ];
+
+        // State
+        let currentMode = '';
+        let flashcardIndex = 0;
+        let quizIndex = 0;
+        let correctAnswers = 0;
+        let answered = false;
+
+        // DOM Elements
+        const modeSelection = document.getElementById('modeSelection');
+        const flashcardsContainer = document.getElementById('flashcardsContainer');
+        const quizContainer = document.getElementById('quizContainer');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Initialize
+        function init() {
+            document.getElementById('flashcardTotal').textContent = flashcardsData.length;
+            document.getElementById('quizTotal').textContent = quizQuestions.length;
+            document.getElementById('totalCount').textContent = quizQuestions.length;
+        }
+
+        function backToMenu() {
+            modeSelection.classList.remove('hidden');
+            flashcardsContainer.classList.add('hidden');
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            currentMode = '';
+            flashcardIndex = 0;
+            quizIndex = 0;
+            correctAnswers = 0;
+            answered = false;
+            updateScore();
+        }
+
+        // Flashcards Mode
+        function startFlashcards() {
+            modeSelection.classList.add('hidden');
+            flashcardsContainer.classList.remove('hidden');
+            currentMode = 'flashcards';
+            flashcardIndex = 0;
+            showFlashcard();
+        }
+
+        function showFlashcard() {
+            const card = flashcardsData[flashcardIndex];
+            document.getElementById('fcNumber').textContent = card.number;
+            document.getElementById('fcQuestion').textContent = card.question;
+            document.getElementById('fcAnswer').textContent = card.answer;
+            document.getElementById('fcTip').textContent = card.tip;
+            document.getElementById('flashcardNum').textContent = flashcardIndex + 1;
+            
+            // Reset flip state
+            const flashcard = document.querySelector('.flashcard');
+            flashcard.classList.remove('flipped');
+        }
+
+        function nextFlashcard() {
+            if (flashcardIndex < flashcardsData.length - 1) {
+                flashcardIndex++;
+                showFlashcard();
+            }
+        }
+
+        function prevFlashcard() {
+            if (flashcardIndex > 0) {
+                flashcardIndex--;
+                showFlashcard();
+            }
+        }
+
+        // Quiz Mode
+        function startQuiz() {
+            modeSelection.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            currentMode = 'quiz';
+            quizIndex = 0;
+            correctAnswers = 0;
+            answered = false;
+            showQuestion();
+            updateScore();
+        }
+
+        function startLearning() {
+            // Same as quiz but start from beginning
+            startQuiz();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const q = quizQuestions[quizIndex];
+            
+            document.getElementById('quizNum').textContent = quizIndex + 1;
+            document.getElementById('quizExplanation').classList.add('hidden');
+            document.getElementById('quizNav').classList.add('hidden');
+            
+            const questionEl = document.getElementById('quizQuestion');
+            const optionsEl = document.getElementById('quizOptions');
+            
+            questionEl.innerHTML = `<h3 class="text-xl font-bold text-yellow-500 mb-2">§${q.type === 'fillBlank' ? 'Uzupełnij' : q.type === 'order' ? 'Kolejność' : q.type === 'match' ? 'Dopasuj' : 'Pytanie ' + (quizIndex + 1)}</h3><p class="text-lg">${q.question}</p>`;
+            
+            let optionsHTML = '';
+            
+            switch(q.type) {
+                case 'multiple':
+                    optionsHTML = q.options.map((opt, i) => 
+                        `<button onclick="answerMultiple(${i})" class="quiz-option w-full p-4 text-left bg-gray-800 hover:bg-gray-700 rounded-lg border border-gray-700 transition">
+                            <span class="inline-block w-8 h-8 bg-yellow-600 text-black rounded-full text-center leading-8 mr-3 font-bold">${String.fromCharCode(65+i)}</span>
+                            ${opt}
+                        </button>`
+                    ).join('');
+                    break;
+                    
+                case 'trueFalse':
+                    optionsHTML = `
+                        <button onclick="answerTrueFalse(true)" class="quiz-option w-full p-4 text-left bg-green-900/50 hover:bg-green-800/50 rounded-lg border border-green-700 transition">
+                            <span class="inline-block w-8 h-8 bg-green-600 text-black rounded-full text-center leading-8 mr-3 font-bold">✓</span>
+                            PRAWDA
+                        </button>
+                        <button onclick="answerTrueFalse(false)" class="quiz-option w-full p-4 text-left bg-red-900/50 hover:bg-red-800/50 rounded-lg border border-red-700 transition">
+                            <span class="inline-block w-8 h-8 bg-red-600 text-black rounded-full text-center leading-8 mr-3 font-bold">✗</span>
+                            FAŁSZ
+                        </button>
+                    `;
+                    break;
+                    
+                case 'fillBlank':
+                    optionsHTML = `
+                        <div class="bg-gray-800 p-4 rounded-lg">
+                            <p class="text-gray-400 mb-2">Wpisz brakujące słowo:</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="fillBlankInput" class="flex-1 p-3 bg-gray-700 rounded border border-gray-600 focus:border-yellow-500 outline-none" placeholder="Wpisz odpowiedź...">
+                                <button onclick="answerFillBlank()" class="px-6 py-2 btn-gold font-bold rounded-lg transition">Sprawdź</button>
+                            </div>
+                            <p class="text-sm text-yellow-500 mt-2">💡 ${q.hint}</p>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'order':
+                    optionsHTML = `
+                        <p class="text-gray-400 mb-4 text-sm">Kliknij w kolejności od 1 (najniższy) do 3 (najwyższy):</p>
+                        <div id="orderOptions" class="space-y-2">
+                            ${q.items.map((item, i) => `
+                                <button onclick="toggleOrder(${i})" id="orderItem${i}" class="order-item w-full p-4 text-left bg-gray-800 hover:bg-gray-700 rounded-lg border border-gray-700 transition flex items-center gap-3">
+                                    <span class="order-num w-8 h-8 bg-gray-600 text-white rounded-full text-center leading-8 font-bold">?</span>
+                                    ${item.text}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <button onclick="answerOrder()" id="orderSubmit" class="hidden w-full mt-4 px-6 py-3 btn-gold font-bold rounded-lg transition">Sprawdź kolejność</button>
+                    `;
+                    orderSelected = [];
+                    break;
+                    
+                case 'match':
+                    optionsHTML = `
+                        <p class="text-gray-400 mb-4 text-sm">Dopasuj paragrafy do treści:</p>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <p class="font-bold text-yellow-500">Paragrafy:</p>
+                                ${q.pairs.map((p, i) => `
+                                    <button onclick="selectMatch(${i})" id="matchPar${i}" class="match-btn w-full p-3 bg-gray-800 hover:bg-gray-700 rounded-lg border border-gray-700 transition text-left">
+                                        ${p.par}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-2">
+                                <p class="font-bold text-green-500">Treści:</p>
+                                ${['A', 'B', 'C'].map((letter, i) => `
+                                    <div id="matchContent${i}" class="p-3 bg-gray-800 rounded-lg border border-gray-700 cursor-pointer hover:bg-gray-700 transition" onclick="selectMatchContent(${i})">
+                                        ${letter}: ${q.pairs.find(p => p.correct === letter).text}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div id="matchResult" class="mt-4 p-4 bg-gray-800 rounded-lg hidden"></div>
+                    `;
+                    matchSelected = [-1, -1];
+                    break;
+            }
+            
+            optionsEl.innerHTML = optionsHTML;
+        }
+
+        // Answer handlers
+        function answerMultiple(index) {
+            if (answered) return;
+            answered = true;
+            
+            const q = quizQuestions[quizIndex];
+            const isCorrect = index === q.correct;
+            
+            showAnswer(isCorrect, q);
+        }
+
+        function answerTrueFalse(answer) {
+            if (answered) return;
+            answered = true;
+            
+            const q = quizQuestions[quizIndex];
+            const isCorrect = answer === q.correct;
+            
+            showAnswer(isCorrect, q);
+        }
+
+        let orderSelected = [];
+        function toggleOrder(index) {
+            if (answered) return;
+            
+            const btn = document.getElementById(`orderItem${index}`);
+            const numSpan = btn.querySelector('.order-num');
+            
+            if (orderSelected.includes(index)) {
+                orderSelected = orderSelected.filter(i => i !== index);
+                btn.classList.remove('bg-yellow-600', 'border-yellow-500');
+                btn.classList.add('bg-gray-800');
+                numSpan.textContent = '?';
+            } else if (orderSelected.length < 3) {
+                orderSelected.push(index);
+                btn.classList.add('bg-yellow-600', 'border-yellow-500');
+                btn.classList.remove('bg-gray-800');
+                numSpan.textContent = orderSelected.length;
+            }
+            
+            document.getElementById('orderSubmit').classList.toggle('hidden', orderSelected.length !== 3);
+        }
+
+        function answerOrder() {
+            if (answered || orderSelected.length !== 3) return;
+            answered = true;
+            
+            const q = quizQuestions[quizIndex];
+            const isCorrect = JSON.stringify(orderSelected) === JSON.stringify(q.correctOrder);
+            
+            showAnswer(isCorrect, q);
+        }
+
+        let matchSelected = [-1, -1];
+        function selectMatch(index) {
+            if (answered) return;
+            matchSelected[0] = index;
+            updateMatchDisplay();
+        }
+
+        function selectMatchContent(index) {
+            if (answered) return;
+            matchSelected[1] = index;
+            updateMatchDisplay();
+        }
+
+        function updateMatchDisplay() {
+            const q = quizQuestions[quizIndex];
+            
+            // Update par buttons
+            q.pairs.forEach((p, i) => {
+                const btn = document.getElementById(`matchPar${i}`);
+                if (matchSelected[0] === i) {
+                    btn.classList.add('bg-yellow-600', 'border-yellow-500');
+                } else {
+                    btn.classList.remove('bg-yellow-600', 'border-yellow-500');
+                }
+            });
+            
+            // Update content
+            [0, 1, 2].forEach(i => {
+                const div = document.getElementById(`matchContent${i}`);
+                if (matchSelected[1] === i) {
+                    div.classList.add('bg-yellow-600', 'border-yellow-500');
+                } else {
+                    div.classList.remove('bg-yellow-600', 'border-yellow-500');
+                }
+            });
+            
+            // Check if matched
+            if (matchSelected[0] >= 0 && matchSelected[1] >= 0) {
+                const selectedPar = q.pairs[matchSelected[0]];
+                const isCorrect = selectedPar.correct === ['A', 'B', 'C'][matchSelected[1]];
+                
+                answered = true;
+                showAnswer(isCorrect, q);
+            }
+        }
+
+        function answerFillBlank() {
+            if (answered) return;
+            
+            const input = document.getElementById('fillBlankInput');
+            const userAnswer = input.value.toLowerCase().trim();
+            const q = quizQuestions[quizIndex];
+            
+            if (!userAnswer) return;
+            
+            answered = true;
+            const isCorrect = userAnswer === q.answer.toLowerCase();
+            
+            showAnswer(isCorrect, q);
+        }
+
+        function showAnswer(isCorrect, q) {
+            if (isCorrect) {
+                correctAnswers++;
+                document.getElementById('quizScore').textContent = correctAnswers;
+            }
+            
+            updateScore();
+            
+            // Show explanation
+            const explanationEl = document.getElementById('quizExplanation');
+            document.getElementById('explanationIcon').textContent = isCorrect ? '✅' : '❌';
+            document.getElementById('explanationText').textContent = q.explanation;
+            document.getElementById('memoryTipText').textContent = q.memoryTip;
+            explanationEl.classList.remove('hidden');
+            
+            // Show next button
+            document.getElementById('quizNav').classList.remove('hidden');
+            
+            // Update progress bar
+            const progress = ((quizIndex + 1) / quizQuestions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function nextQuestion() {
+            quizIndex++;
+            
+            if (quizIndex >= quizQuestions.length) {
+                showResults();
+            } else {
+                showQuestion();
+                document.getElementById('progressBar').style.width = ((quizIndex) / quizQuestions.length) * 100 + '%';
+            }
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            
+            const total = quizQuestions.length;
+            const percentage = Math.round((correctAnswers / total) * 100);
+            
+            document.getElementById('finalScore').textContent = `${correctAnswers}/${total}`;
+            document.getElementById('correctAnswers').textContent = correctAnswers;
+            document.getElementById('wrongAnswers').textContent = total - correctAnswers;
+            document.getElementById('accuracy').textContent = percentage + '%';
+            
+            const icon = document.getElementById('resultsIcon');
+            const message = document.getElementById('resultsMessage');
+            
+            if (percentage >= 80) {
+                icon.textContent = '🏆';
+                message.textContent = 'Dos wynik! Jesteś ekspertem od pododdziału alarmowego!';
+            } else if (percentage >= 60) {
+                icon.textContent = '👏';
+                message.textContent = 'Dobry wynik! Jeszcze trochę nauki i biesz mistrzem!';
+            } else {
+                icon.textContent = '📚';
+                message.textContent = 'Wróć do nauki - przeczytaj jeszcze raz fiszki i spróbuj ponownie!';
+            }
+            
+            document.getElementById('progressBar').style.width = '100%';
+        }
+
+        function updateScore() {
+            document.getElementById('correctCount').textContent = correctAnswers;
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
